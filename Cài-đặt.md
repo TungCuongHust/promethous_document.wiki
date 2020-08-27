@@ -96,4 +96,35 @@ scrape_configs:
     static_configs:
       - targets: ['localhost:9100']
 ```
-Trong file này, tôi đã định nghĩa một scraping mặc định là 10s. Và định nghĩa 2 source metrics là prometheus_metrics và node_exporter_metrics
+- Trong file này, tôi đã định nghĩa một scraping định kì mặc định là 10s. Và định nghĩa 2 source metrics là prometheus_metrics và node_exporter_metrics, cả 2 được thiết lập thời gian scraping định kì là 5s được ghi đè hay thiết lập riêng (không sử dụng mặc định là 10s).
+- Sau đó, tôi đã chỉ rõ các vị trí sẽ có sẵn các số liệu này. Prometheus sử dụng cổng 9090 và node_exporter sử dụng cổng 9100 để cung cấp metrics của chúng.
+- Cuối cùng, tôi cũng sẽ thay đổi quyền sở hữu các tệp mà Prometheus sẽ sử dụng:
+```
+sudo useradd -rs /bin/false prometheus
+sudo chown -R prometheus: /etc/prometheus /var/lib/prometheus
+```
+- Sau đó, tôi sẽ tạo một systemd unit file trong /etc/systemd/system/prometheus.service với nội dung như sau:
+```
+[Unit]
+Description=Prometheus
+After=network.target
+
+[Service]
+User=prometheus
+Group=prometheus
+Type=simple
+ExecStart=/usr/local/bin/prometheus \
+    --config.file /etc/prometheus/prometheus.yml \
+    --storage.tsdb.path /var/lib/prometheus/ \
+    --web.console.templates=/etc/prometheus/consoles \
+    --web.console.libraries=/etc/prometheus/console_libraries
+
+[Install]
+WantedBy=multi-user.target
+```
+- Cuối cùng, tôi sẽ reaload systemd:
+```
+sudo systemctl daemon-reload
+sudo systemctl enable prometheus
+sudo systemctl start prometheus
+```
