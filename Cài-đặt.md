@@ -129,3 +129,20 @@ sudo systemctl enable prometheus
 sudo systemctl start prometheus
 ```
 http://localhost:9090/alerts
+## Setting up Grafana For Prometheus
+- Đầu tiên, cài đặt Grafana để truy vấn máy chủ Prometheus.
+```
+wget https://s3-us-west-2.amazonaws.com/grafana-releases/release/grafana_5.0.4_amd64.deb
+sudo apt-get install -y adduser libfontconfig
+sudo dpkg -i grafana_5.0.4_amd64.deb
+```
+- Sau đó bật tính năng tự động start Grafana bằng systemd:
+```
+sudo systemctl daemon-reload && sudo systemctl enable grafana-server && sudo systemctl start grafana-server.service
+```
+- Grafana đang được chạy, và bây giờ chúng ta có thể kết nối tới nó ở địa chỉ localhost:3000. Mặc định user và password là admin/admin
+
+## Cài đặt và cấu hình Alertmanager cảnh báo qua mail, slack, snmp trap.
+### Bước 1: Cài đặt
+- Thực hiện theo các command như sau:
+
