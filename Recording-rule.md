@@ -45,8 +45,7 @@ rules:
 record: <string>
 
 # Biểu thức PromQL để đánh giá. Mỗi chu kỳ đánh giá này được đánh giá tại thời điểm hiện tại và kết quả được ghi lại dưới dạng một tập time series mới với tên metric như được cung cấp bởi 'record'.
-# evaluated at the current time, and the result recorded as a new set of
-# time series with the metric name as given by 'record'.
+
 expr: <string>
 
 # các Nhãn để thêm hoặc ghi đè trước khi lưu trữ kết quả.
