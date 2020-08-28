@@ -1,0 +1,3 @@
+- **Alerting rules** giúp cho Prometheus kiểm soát các metrics bất thường và sẽ gửi cảnh báo kịp thời, nếu metrics nào mà thỏa mãn alerting rules thì sẽ gửi alert đến alertmanager, rồi từ alertmanager gửi alert đến cách kênh khác nhau cho người dùng như snmp trap, email, ...
+# Định nghĩa alert rule
+- Alerting rules được cấu hình trong Prometheus tương tự với recording rules.
