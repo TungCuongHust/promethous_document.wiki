@@ -145,4 +145,88 @@ sudo systemctl daemon-reload && sudo systemctl enable grafana-server && sudo sys
 ## Cài đặt và cấu hình Alertmanager cảnh báo qua mail, slack, snmp trap.
 ### Bước 1: Cài đặt
 - Thực hiện theo các command như sau:
+```
+wget https://github.com/prometheus/alertmanager/releases/download/v0.21.0/alertmanager-0.21.0.linux-amd64.tar.gz
+tar xvf alertmanager-0.21.0.linux-amd64.tar.gz
 
+mv alertmanager-0.21.0.linux-amd64/alertmanager /usr/local/bin/
+mv alertmanager-0.21.0.linux-amd64/amtool /usr/local/bin/
+
+chown alertmanager:alertmanager /usr/local/bin/alertmanager
+chown alertmanager:alertmanager /usr/local/bin/amtool
+
+rm -rf alertmanager-0.21.0.linux-amd64*
+mkdir /etc/alertmanager
+chown alertmanager:alertmanager /etc/alertmanager
+```
+### Bước 2: Cấu hình các thông tin cơ bản để alertmanager có thể gửi cảnh báo qua snmp trap.
+- Chỉnh sửa file /etc/alertmanager/alertmanager.yml như sau:
+```
+route:
+  group_by: [alertname, datacenter, app]
+  receiver: 'snmp_notifier'
+
+receivers:
+  - name: 'snmp_notifier'
+    webhook_configs:
+    - url: 'http://localhost:9464/alerts'
+```
+- Cấp quyền cho file cấu hình:
+```
+chown alertmanager:alertmanager /etc/alertmanager/alertmanager.yml
+```
+### Bước 3: Tạo rule alert
+- Tạo file khai báo rule với nội dung như sau:
+```
+touch /etc/prometheus/alert.rules.yml
+chown prometheus:prometheus /etc/prometheus/alert.rules.yml
+nano /etc/prometheus/alert.rules.yml
+```
+```
+groups:
+- name: alert.rules
+  rules:
+  - alert: InstanceDown
+    expr: up == 0
+    for: 1m
+    labels:
+      severity: "critical"
+    annotations:
+      summary: "Endpoint {{ $labels.instance }} down"
+      description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 1 minutes."
+  
+  - alert: HostOutOfMemory
+    expr: node_memory_MemAvailable / node_memory_MemTotal * 100 < 25
+    for: 5s
+    labels:
+      severity: "warning"
+    annotations:
+      summary: "Host out of memory (instance {{ $labels.instance }})"
+      description: "Node memory is filling up (< 25% left)\n  VALUE = {{ $value }}\n  LABELS: {{ $labels }}"
+
+
+  - alert: HostOutOfDiskSpace
+    expr: (node_filesystem_avail{mountpoint="/"}  * 100) / node_filesystem_size{mountpoint="/"} < 50
+    for: 1s
+    labels:
+      severity: warning
+    annotations:
+      summary: "Host out of disk space (instance {{ $labels.instance }})"
+      description: "Disk is almost full (< 50% left)\n  VALUE = {{ $value }}\n  LABELS: {{ $labels }}"
+
+
+  - alert: HostHighCpuLoad
+    expr: (sum by (instance) (irate(node_cpu{job="node_exporter_metrics",mode="idle"}[5m]))) > 80
+    for: 5m
+    labels:
+      severity: "warning"
+    annotations:
+      summary: "Host high CPU load (instance {{ $labels.instance }})"
+      description: "CPU load is > 80%\n  VALUE = {{ $value }}\n  LABELS: {{ $labels }}"
+```
+```
+chown prometheus:prometheus /etc/prometheus/alert.rules.yml
+```
+- Hệ thống sẽ cảnh báo:
+  - HostOutOfMemory: khi bộ nhớ RAM < 25% trong 5s, với nhãn cảnh báo là "warning" và annotation như trên
+  - HostHighCpuLoad: khi CPU sử dụng lớn hơn 80% trong 5 phút, với nhãn cảnh báo là "warning" và annotation như trên
