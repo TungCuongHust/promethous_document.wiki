@@ -20,6 +20,7 @@ groups:
     - record: job:http_inprogress_requests:sum
       expr: sum by (job) (http_inprogress_requests)
 ```
+
 <rule_group>
 ```
 # tên của group phải là duy nhất trong một file.
@@ -31,18 +32,41 @@ name: <string>
 rules:
   [ - <rule> ... ]
 ```
+
 <rule>
 - Cú pháp của recording rules là:
+
 ```
 # Tên của time series cần xuất. Phải là metric name hợp lệ.
 record: <string>
 
-# Biểu thức PromQL to eval. Every evaluation cycle this is
+# Biểu thức PromQL để đánh giá. Mỗi chu kỳ đánh giá này được đánh giá tại thời điểm hiện tại và kết quả được ghi lại dưới dạng một tập time series mới với tên metric như được cung cấp bởi 'record'.
 # evaluated at the current time, and the result recorded as a new set of
 # time series with the metric name as given by 'record'.
 expr: <string>
 
-# Labels to add or overwrite before storing the result.
+# các Nhãn để thêm hoặc ghi đè trước khi lưu trữ kết quả.
 labels:
   [ <labelname>: <labelvalue> ]
+```
+- Cú pháp của alerting rules là:
+
+```
+# Tên của alert phải là một giá trị nhãn hợp lệ
+alert: <string>
+
+# Biểu thức PromQL để đánh giá. Mỗi chu kỳ đánh giá đây là
+được đánh giá vào thời điểm hiện tại và tất cả các time series kết quả đều trở thành cảnh báo pending (đang chờ)/ firing(kích hoạt).
+expr: <string>
+
+# Alert được coi là firing sau khi chúng được trả về trong thời gian dài. Các alert chưa firing đủ lâu được coi là pending.
+[ for: <duration> | default = 0s ]
+
+# Labels được thêm hoặc ghi đè trong mỗi alert
+labels:
+  [ <labelname>: <tmpl_string> ]
+
+# Annotations để thêm vào mỗi alert.
+annotations:
+  [ <labelname>: <tmpl_string> ]
 ```
